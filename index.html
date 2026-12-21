@@ -51,6 +51,13 @@ nav button.on{opacity:1;box-shadow:0 0 0 3px #f2c14e}
 button:hover{filter:brightness(1.1)}
 tr:nth-child(odd) td{background:#fff}
 tr:nth-child(even) td{background:#dcefe4}
+#popup{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#0008;padding:16px}
+#popup>div{background:#fff;border-radius:16px;padding:24px;width:100%;max-width:320px;text-align:center}
+#popup span{display:inline-block;width:64px;height:64px;line-height:64px;border-radius:50%;color:#fff;font-size:36px;font-weight:700}
+#popup.ok span,#popup.ok button{background:#198754}
+#popup.gagal span,#popup.gagal button{background:#c92a2a}
+#popup button{color:#fff;border:0;font-weight:700}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -84,6 +91,14 @@ tr:nth-child(even) td{background:#dcefe4}
 <section class="ringkas"><h3>3. Ringkasan Satuan Batang</h3><div class="angka" id="tb">0</div></section>
 <section class="ringkas"><h3>4. Ringkasan Satuan Kubik</h3><div class="angka" id="tk">0</div></section>
 <section><h3>Tabel Semua Data Kayu</h3><table id="tabel"></table></section>
+<div id="popup" hidden role="alertdialog" aria-labelledby="popupJudul">
+<div>
+<span id="popupIkon"></span>
+<h2 id="popupJudul"></h2>
+<p id="popupPesan"></p>
+<button type="button" id="popupOke">OKE</button>
+</div>
+</div>
 <script>
 const API_URL = "https://script.google.com/macros/s/AKfycbyZDf3I4cs1dnBEH51iwipiYbbXv-x_U7ZNR0sI33SbHVsX5kA9ixdGK_iY4bv_ClFBug/exec";
 const HALAMAN = ["DASHBOARD","OPERATOR","PENDORONG","GUDANG"];
@@ -106,7 +121,7 @@ function api(action, isi, selesai) {
     if (!window[cb]) return;
     delete window[cb]; s.remove(); clearTimeout(t);
     if (hasil && hasil.success) { data = hasil.data; tampil(); selesai(true); }
-    else { alert(hasil ? hasil.message : "Gagal menghubungi API. Cek URL dan akses Web App. Jika sedang menyimpan, cek sheet dulu sebelum mengulang."); selesai(false); }
+    else { popup(false, hasil ? hasil.message : "Gagal menghubungi API. Cek URL dan akses Web App. Jika sedang menyimpan, cek sheet dulu sebelum mengulang."); selesai(false); }
   };
   window[cb] = akhir;
   const t = setTimeout(akhir, 60000);
@@ -114,6 +129,16 @@ function api(action, isi, selesai) {
   s.src = API_URL + "?" + new URLSearchParams({action, callback: cb, data: JSON.stringify(isi)});
   document.body.appendChild(s);
 }
+
+function popup(berhasil, pesan) {
+  $("popup").className = berhasil ? "ok" : "gagal";
+  $("popupIkon").textContent = berhasil ? "✓" : "!";
+  $("popupJudul").textContent = berhasil ? "BERHASIL" : "GAGAL";
+  $("popupPesan").textContent = pesan;
+  $("popup").hidden = false;
+  $("popupOke").focus();
+}
+$("popupOke").onclick = () => $("popup").hidden = true;
 
 function isiTabel(el, kepala, baris) {
   el.innerHTML = "";
@@ -201,7 +226,7 @@ $("form").onsubmit = e => {
   btn.disabled = true; btn.textContent = "MENYIMPAN...";
   api("simpan", Object.fromEntries(new FormData(f)), ok => {
     btn.disabled = false; btn.textContent = "SIMPAN";
-    if (ok) { f.batang.value = f.ket.value = ""; bukaForm(false); alert("Data tersimpan."); }
+    if (ok) { f.batang.value = f.ket.value = ""; bukaForm(false); popup(true, "Data berhasil disimpan."); }
   });
 };
 
